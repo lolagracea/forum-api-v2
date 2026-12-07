@@ -1,0 +1,10 @@
+node_modules
+.idea
+config/database/test.json
+coverage
+.env
+.vscode
+
+# clone repo yang tidak sengaja bersarang di dalam proyek
+/forum-api/
+/forum-api-v2/
