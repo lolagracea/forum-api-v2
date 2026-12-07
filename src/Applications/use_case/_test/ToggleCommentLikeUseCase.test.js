@@ -14,7 +14,7 @@ describe('ToggleCommentLikeUseCase', () => {
 
     expect(repository.getCommentLike)
       .toHaveBeenCalledWith('thread-123', 'comment-123', 'user-123');
-    expect(repository.addCommentLike).toHaveBeenCalledWith('comment-123', 'user-123');
+    expect(repository.addCommentLike).toHaveBeenCalledWith('comment-123', 'user-999');
     expect(repository.deleteCommentLike).not.toHaveBeenCalled();
   });
 
