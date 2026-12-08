@@ -12,6 +12,7 @@
     "test:coverage": "vitest --coverage",
     "migrate": "node scripts/migrate.js",
     "migrate:test": "node scripts/migrate.js test",
+    "db:sync": "node scripts/migrate.js",
     "lint": "eslint ./"
   },
   "keywords": [],

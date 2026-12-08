@@ -1,26 +1,61 @@
 name: Continuous Deployment
 
+# Deploy otomatis untuk website forumapi.s1if.cloud.
+# Tanpa SSH: workflow memanggil API publik dengan website_id + token_access,
+# lalu menunggu status deploy selesai.
+#
+# Secrets yang wajib diisi (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_API_URL          Basis URL API deployment (…/api/dws/websites)
+#   WEBSITE_ID              ID website yang dideploy
+#   WEBSITE_TOKEN_ACCESS    token_access untuk website ini
+
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
 
 jobs:
   deploy:
-    name: Deploy to EC2
+    name: Redeploy website
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -e
-            cd ~/forum-api
-            git pull origin main
-            npm ci   # node-pg-migrate ada di devDependencies, jadi jangan --omit=dev
-            npm run migrate up
-            pm2 restart forum-api --update-env
+      - name: Trigger redeploy and wait for completion
+        env:
+          API_URL: ${{ secrets.DEPLOY_API_URL }}
+          WEBSITE_ID: ${{ secrets.WEBSITE_ID }}
+          TOKEN_ACCESS: ${{ secrets.WEBSITE_TOKEN_ACCESS }}
+          SOURCE_URL: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
+        run: |
+          set -euo pipefail
+
+          progress_body="{\"token_access\":\"$TOKEN_ACCESS\",\"website_id\":\"$WEBSITE_ID\"}"
+
+          echo "Triggering redeploy for $WEBSITE_ID..."
+          curl -fsS -X POST "$API_URL/redeploy" \
+            -H 'Content-Type: application/json' \
+            -d "{\"token_access\":\"$TOKEN_ACCESS\",\"website_id\":\"$WEBSITE_ID\",\"source_type\":\"zip\",\"source_url\":\"$SOURCE_URL\"}"
+          echo
+
+          status="IN_PROGRESS"
+          for i in $(seq 1 120); do
+            sleep 5
+            response=$(curl -fsS -X POST "$API_URL/progress" \
+              -H 'Content-Type: application/json' -d "$progress_body")
+            status=$(printf '%s' "$response" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['status'])")
+            echo "[$i] deploy status: $status"
+            [ "$status" = "IN_PROGRESS" ] || break
+          done
+
+          if [ "$status" != "SUCCESS" ]; then
+            echo "Deployment did not succeed. Last log:"
+            printf '%s' "$response" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['log'][-4000:])"
+            exit 1
+          fi
+
+          echo "Deploy selesai: $status"
