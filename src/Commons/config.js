@@ -1,14 +1,14 @@
 /* istanbul ignore file */
-import dotenv from "dotenv";
-import path from "path";
+import dotenv from 'dotenv';
+import path from 'path';
 
 dotenv.config();
 
-if (process.env.NODE_ENV === "test") {
-  dotenv.config({ path: path.resolve(process.cwd(), ".test.env") });
+if (process.env.NODE_ENV === 'test') {
+  dotenv.config({ path: path.resolve(process.cwd(), '.test.env') });
 }
 
-const isTestEnvironment = process.env.NODE_ENV === "test";
+const isTestEnvironment = process.env.NODE_ENV === 'test';
 
 // Deployment platforms (e.g. delcom-deployment) inject DB_* variables, while
 // local development uses the PG* variables. DB_* takes precedence when present.
@@ -30,13 +30,13 @@ const database = isTestEnvironment
 
 const config = {
   app: {
-    host: process.env.NODE_ENV !== "production" ? "localhost" : "0.0.0.0",
+    host: process.env.NODE_ENV !== 'production' ? 'localhost' : '0.0.0.0',
     port: process.env.PORT,
-    debug: process.env.NODE_ENV === "development" ? { request: ["error"] } : {},
+    debug: process.env.NODE_ENV === 'development' ? { request: ['error'] } : {},
   },
   database,
   auth: {
-    jwtStrategy: "forumapi",
+    jwtStrategy: 'forumapi',
     accessTokenKey: process.env.ACCESS_TOKEN_KEY,
     refreshTokenKey: process.env.REFRESH_TOKEN_KEY,
     accessTokenAge: process.env.ACCESS_TOKEN_AGE,
